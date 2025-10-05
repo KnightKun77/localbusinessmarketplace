@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seller Dashboard - LocalBiz</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+  <div class="container mt-5">
+    <h2 class="mb-4">Seller Dashboard</h2>
+
+    <!-- Product Upload Form -->
+    <form>
+      <div class="mb-3">
+        <label for="productName" class="form-label">Product Name</label>
+        <input type="text" class="form-control" id="productName" placeholder="Enter product name">
+      </div>
+      <div class="mb-3">
+        <label for="description" class="form-label">Description</label>
+        <textarea class="form-control" id="description" rows="3" placeholder="Product description"></textarea>
+      </div>
+      <div class="mb-3">
+        <label for="price" class="form-label">Price</label>
+        <input type="number" class="form-control" id="price" placeholder="Product price">
+      </div>
+      <div class="mb-3">
+        <label for="stock" class="form-label">Stock Quantity</label>
+        <input type="number" class="form-control" id="stock" placeholder="Number of items available">
+      </div>
+      <button type="submit" class="btn btn-warning">Add Product</button>
+    </form>
+
+    <!-- Product List Table -->
+    <div class="mt-5">
+      <h4>Your Products</h4>
+      <table class="table table-bordered">
+        <thead class="table-light">
+          <tr>
+            <th>#</th>
+            <th>Product Name</th>
+            <th>Description</th>
+            <th>Price</th>
+            <th>Stock</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>Organic Honey</td>
+            <td>Fresh honey from HappyBees Farm</td>
+            <td>₹250</td>
+            <td>10</td>
+            <td><button class="btn btn-sm btn-danger">Delete</button></td>
+          </tr>
+          <!-- More product rows can be dynamically added here -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="api.js"></script>
+  <script>
+    async function loadProducts() {
+      try {
+        const products = await apiRequest('/products/mine', 'GET', null, true);
+        const tbody = document.querySelector('tbody');
+        tbody.innerHTML = '';
+        products.forEach((p, i) => {
+          tbody.innerHTML += `<tr><td>${i+1}</td><td>${p.name}</td><td>${p.description}</td><td>₹${p.price}</td><td>${p.stock}</td><td><button class='btn btn-sm btn-danger' onclick='deleteProduct("${p._id}")'>Delete</button></td></tr>`;
+        });
+      } catch (err) {
+        alert('Failed to load products: ' + err.message);
+      }
+    }
+    async function deleteProduct(id) {
+      if (!confirm('Delete this product?')) return;
+      try {
+        await apiRequest('/products/' + id, 'DELETE', null, true);
+        loadProducts();
+      } catch (err) {
+        alert('Delete failed: ' + err.message);
+      }
+    }
+    document.querySelector('form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const name = document.getElementById('productName').value;
+      const description = document.getElementById('description').value;
+      const price = document.getElementById('price').value;
+      const stock = document.getElementById('stock').value;
+      try {
+        await apiRequest('/products', 'POST', { name, description, price, stock }, true);
+        loadProducts();
+        this.reset();
+      } catch (err) {
+        alert('Add failed: ' + err.message);
+      }
+    });
+    // Optionally, show seller's orders
+    async function loadOrders() {
+      try {
+        const orders = await apiRequest('/orders/seller', 'GET', null, true);
+        // You can render orders below the product table if desired
+        // Example: console.log(orders);
+      } catch (err) {}
+    }
+    // On page load
+    if (!localStorage.getItem('token')) window.location.href = 'login.html';
+    loadProducts();
+    // loadOrders(); // Uncomment to show orders
+  </script>
+</body>
+</html>

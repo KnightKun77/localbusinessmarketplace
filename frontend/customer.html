@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Page - LocalBiz</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+  <div class="container mt-5">
+    <h2 class="mb-4 text-center">Shop Local Products</h2>
+
+    <!-- Filter/Search Bar -->
+    <div class="row mb-4">
+      <div class="col-md-6">
+        <input type="text" class="form-control" placeholder="Search for products or categories">
+      </div>
+      <div class="col-md-6">
+        <select class="form-select">
+          <option selected>Filter by location</option>
+          <option value="Ahmedabad">Ahmedabad</option>
+          <option value="Surat">Surat</option>
+          <option value="Rajkot">Rajkot</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Product Grid -->
+    <div class="row">
+      <div class="col-md-4 mb-4">
+        <div class="card">
+          <img src="https://via.placeholder.com/300x200" class="card-img-top" alt="Product">
+          <div class="card-body">
+            <h5 class="card-title">Organic Honey</h5>
+            <p class="card-text">Natural honey from local farms.</p>
+            <p class="text-muted">Location: Surat</p>
+            <button class="btn btn-primary">Add to Cart</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4 mb-4">
+        <div class="card">
+          <img src="https://via.placeholder.com/300x200" class="card-img-top" alt="Product">
+          <div class="card-body">
+            <h5 class="card-title">Handmade Pottery</h5>
+            <p class="card-text">Crafted by artisans in Ahmedabad.</p>
+            <p class="text-muted">Location: Ahmedabad</p>
+            <button class="btn btn-primary">Add to Cart</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4 mb-4">
+        <div class="card">
+          <img src="https://via.placeholder.com/300x200" class="card-img-top" alt="Product">
+          <div class="card-body">
+            <h5 class="card-title">Fresh Vegetables</h5>
+            <p class="card-text">Picked fresh every morning.</p>
+            <p class="text-muted">Location: Rajkot</p>
+            <button class="btn btn-primary">Add to Cart</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="api.js"></script>
+  <script>
+    let cart = [];
+    async function loadProducts() {
+      try {
+        const products = await apiRequest('/products');
+        const row = document.querySelector('.row');
+        row.innerHTML = '';
+        products.forEach((p) => {
+          // If image is a known local file, use assets/images/; else use as is or fallback
+          let imgSrc = p.image;
+          if (imgSrc && (imgSrc.endsWith('honey.jpg') || imgSrc.endsWith('pottery.jpg') || imgSrc.endsWith('vegetables.jpg'))) {
+            imgSrc = 'assets/images/' + imgSrc;
+          } else if (!imgSrc) {
+            imgSrc = 'https://via.placeholder.com/300x200';
+          }
+          row.innerHTML += `<div class='col-md-4 mb-4'><div class='card'><img src='${imgSrc}' class='card-img-top' alt='Product'><div class='card-body'><h5 class='card-title'>${p.name}</h5><p class='card-text'>${p.description}</p><p class='text-muted'>Location: ${p.seller?.location || ''}</p><button class='btn btn-primary' onclick='addToCart("${p._id}", "${p.name}", ${p.price})'>Add to Cart</button></div></div></div>`;
+        });
+      } catch (err) {
+        alert('Failed to load products: ' + err.message);
+      }
+    }
+    function addToCart(id, name, price) {
+      const found = cart.find(i => i.product === id);
+      if (found) found.quantity++;
+      else cart.push({ product: id, name, price, quantity: 1 });
+      alert('Added to cart!');
+      renderCart();
+    }
+    function renderCart() {
+      let html = '<h5>Cart</h5><ul class="list-group">';
+      cart.forEach(item => {
+        html += `<li class="list-group-item d-flex justify-content-between align-items-center">${item.name} x${item.quantity}<span>₹${item.price * item.quantity}</span></li>`;
+      });
+      html += '</ul>';
+      html += '<button class="btn btn-success mt-2" onclick="placeOrder()">Place Order</button>';
+      document.getElementById('cart').innerHTML = html;
+    }
+    async function placeOrder() {
+      if (!localStorage.getItem('token')) { alert('Login required!'); window.location.href = 'login.html'; return; }
+      try {
+        await apiRequest('/orders', 'POST', { items: cart.map(i => ({ product: i.product, quantity: i.quantity })) }, true);
+        alert('Order placed!');
+        cart = [];
+        renderCart();
+      } catch (err) {
+        alert('Order failed: ' + err.message);
+      }
+    }
+    // On page load
+    loadProducts();
+    document.body.innerHTML += '<div id="cart" style="position:fixed;top:80px;right:20px;width:300px;z-index:1000"></div>';
+    renderCart();
+  </script>
+</body>
+</html>
